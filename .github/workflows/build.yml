@@ -1,0 +1,69 @@
+name: Build & Package Windows Release
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+      - '[0-9]+.[0-9]+*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build, Test & Package (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'ga'
+
+      - name: Restore solution
+        run: dotnet restore Livestream.Monitor.sln
+
+      - name: Run ExternalAPIs unit tests
+        run: dotnet test ExternalAPIs.Tests/ExternalAPIs.Tests.csproj --configuration Release --no-restore
+
+      - name: Run Livestream.Monitor unit tests
+        run: dotnet test Livestream.Monitor.Tests/Livestream.Monitor.Tests.csproj --configuration Release -p:TestScope=All --filter "Category!=UI"
+
+      - name: Build portable & Native AOT standalone executables
+        shell: pwsh
+        run: ./Build.Release.ps1
+
+      - name: Upload Standalone EXE (No .NET install needed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Livestream.Monitor-win-standalone-x64
+          path: artifacts/publish/Livestream.Monitor.Direct2D.Standalone/Livestream.Monitor.exe
+          if-no-files-found: error
+
+      - name: Upload Release Archives (.zip, .7z & auto-update .br)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Livestream.Monitor-Release-Archives
+          path: |
+            artifacts/*.zip
+            artifacts/*.7z
+            artifacts/*.br
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $assets = Get-ChildItem -Path artifacts -File | Select-Object -ExpandProperty FullName
+          gh release create $tag @assets --generate-notes --title "$tag - Holodex VTuber Edition"
