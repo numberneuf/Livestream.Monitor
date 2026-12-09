@@ -10,6 +10,7 @@ public class ThemeShould
     [Theory]
     [InlineData(MetroThemeAccentColour.Orange, 0xFFFFFFFFu)]
     [InlineData(MetroThemeAccentColour.Yellow, 0xFF000000u)]
+    [InlineData(MetroThemeAccentColour.Holodex, 0xFFFFFFFFu)]
     public void UseTheOriginalForegroundForAccentSurfaces(MetroThemeAccentColour accent, uint expected)
     {
         var settings = new Settings { MetroThemeAccentColour = accent };

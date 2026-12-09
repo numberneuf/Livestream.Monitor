@@ -1,4 +1,4 @@
-﻿using Livestream.Monitor.Core;
+using Livestream.Monitor.Core;
 using System;
 using System.Threading.Tasks;
 using Livestream.Monitor.Model.ApiClients;
@@ -37,6 +37,14 @@ namespace Livestream.Monitor.Model
             get;
             set => Set(ref field, value);
         }
+
+        public bool IsUpcoming
+        {
+            get;
+            set => Set(ref field, value);
+        }
+
+        public bool CanOpenStream => Live || IsUpcoming;
 
         public string DisplayName
         {
@@ -93,7 +101,8 @@ namespace Livestream.Monitor.Model
 
         public TimeSpan Uptime => Live && StartTime.HasValue ? DateTimeOffset.Now - StartTime.Value : TimeSpan.Zero;
 
-        public bool SupportsCategoryChangeNotifications => ApiClient?.ApiName is TwitchApiClient.API_NAME or KickApiClient.API_NAME;
+        public bool SupportsCategoryChangeNotifications =>
+            ApiClient?.ApiName is TwitchApiClient.API_NAME or KickApiClient.API_NAME or HolodexApiClient.API_NAME;
 
         public bool IsChatDisabled
         {
@@ -105,6 +114,7 @@ namespace Livestream.Monitor.Model
         public void Offline()
         {
             Live = false;
+            IsUpcoming = false;
             Viewers = 0;
             StartTime = DateTimeOffset.MinValue;
         }
@@ -125,6 +135,7 @@ namespace Livestream.Monitor.Model
 
             Viewers = update.Viewers;
             StartTime = update.StartTime;
+            IsUpcoming = update.IsUpcoming;
             Live = update.Live;
 
             if (!sameSession) lastKnownCategory = default;

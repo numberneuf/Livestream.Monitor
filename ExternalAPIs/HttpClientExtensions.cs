@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -23,7 +23,7 @@ namespace ExternalAPIs
             UseCookies = false,
         };
 
-        private static readonly string[] ProviderOrigins = ["https://api.twitch.tv/", "https://www.googleapis.com/"];
+        private static readonly string[] ProviderOrigins = ["https://api.twitch.tv/", "https://www.googleapis.com/", "https://holodex.net/"];
 
         /// <summary> Creates a request client sharing the application's connection pool. </summary>
         public static HttpClient CreateCompressionHttpClient()

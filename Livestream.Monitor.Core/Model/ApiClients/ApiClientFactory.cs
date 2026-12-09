@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ExternalAPIs.Holodex;
 using ExternalAPIs.Kick;
 using ExternalAPIs.TwitchTv.Helix;
 using ExternalAPIs.Youtube;
@@ -14,6 +15,7 @@ namespace Livestream.Monitor.Model.ApiClients
         private readonly TwitchApiClient twitchApiClient;
         private readonly YoutubeApiClient youtubeApiClient;
         private readonly KickApiClient kickApiClient;
+        private readonly HolodexApiClient holodexApiClient;
 
         private readonly List<IApiClient> apiClients = new();
 
@@ -23,10 +25,13 @@ namespace Livestream.Monitor.Model.ApiClients
 
             twitchApiClient = new TwitchApiClient(new TwitchTvHelixHelixReadonlyClient(), settingsHandler);
             var cacheHandler = new CacheHandler(cachePath);
-            youtubeApiClient = new YoutubeApiClient(new YoutubeReadonlyClient(), cacheHandler);
+            var youtubeReadonlyClient = new YoutubeReadonlyClient();
+            youtubeApiClient = new YoutubeApiClient(youtubeReadonlyClient, cacheHandler);
             kickApiClient = new KickApiClient(new KickReadonlyClient(), cacheHandler);
+            holodexApiClient = new HolodexApiClient(new HolodexReadonlyClient(), settingsHandler, youtubeReadonlyClient);
 
             apiClients.Add(twitchApiClient);
+            apiClients.Add(holodexApiClient);
             apiClients.Add(youtubeApiClient);
             apiClients.Add(kickApiClient);
         }
@@ -57,6 +62,8 @@ namespace Livestream.Monitor.Model.ApiClients
                     return twitchApiClient;
                 case KickApiClient.API_NAME:
                     return kickApiClient;
+                case HolodexApiClient.API_NAME:
+                    return holodexApiClient;
                 default:
                     return null;
             }

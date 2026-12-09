@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Helix = ExternalAPIs.TwitchTv.Helix.Dto;
+using HolodexDto = ExternalAPIs.Holodex.Dto;
 using KickDto = ExternalAPIs.Kick.Dto;
 using YouTube = ExternalAPIs.Youtube.Dto;
 
@@ -28,6 +29,17 @@ internal partial class KickJson : JsonSerializerContext;
 [JsonSerializable(typeof(YouTube.PlaylistItemsRoot))]
 [JsonSerializable(typeof(YouTube.VideosRoot))]
 internal partial class YouTubeJson : JsonSerializerContext;
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(HolodexDto.HolodexChannel))]
+[JsonSerializable(typeof(HolodexDto.HolodexVideo))]
+[JsonSerializable(typeof(HolodexDto.HolodexPaginatedVideos))]
+[JsonSerializable(typeof(List<HolodexDto.HolodexVideo>))]
+[JsonSerializable(typeof(List<HolodexDto.HolodexChannel>))]
+[JsonSerializable(typeof(List<HolodexDto.HolodexAutocompleteItem>))]
+[JsonSerializable(typeof(List<HolodexDto.HolodexOrg>))]
+[JsonSerializable(typeof(List<HolodexDto.HolodexTopic>))]
+internal partial class HolodexJson : JsonSerializerContext;
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(GitHub.Release))]

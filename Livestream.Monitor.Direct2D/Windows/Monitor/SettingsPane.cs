@@ -34,12 +34,16 @@ internal sealed class SettingsPane
     private const float SectionGap = 10;
     private const int ScrollStep = 36;
     private const int MaximumViewerDigits = 7;
+    private const int MaximumUpcomingHoursDigits = 3;
     private const int TwitchSectionIndex = 1;
     private const int KickSectionIndex = 2;
     private const int YouTubeSectionIndex = 3;
     private const int StreamNotificationsSectionIndex = 5;
+    private const int HolodexSectionIndex = 6;
     private const string MinimumViewersId = "settings.minimum";
     private const string TwitchAuthTokenId = "settings.auth";
+    private const string HolodexApiKeyId = "settings.holodex.apikey";
+    private const string HolodexMaxUpcomingId = "settings.holodex.maxupcoming";
     private static readonly string[] BaseNames = ["Base Light", "Base Dark"];
     private static readonly MetroThemeAccentColour[] Accents = Enum.GetValues<MetroThemeAccentColour>();
     private static readonly string[] AccentNames = Enum.GetNames<MetroThemeAccentColour>();
@@ -47,17 +51,21 @@ internal sealed class SettingsPane
     private readonly IUserDialogs dialogs;
     private readonly Action close;
     private readonly Action? twitchAuthChanged;
+    private readonly Action? holodexSettingsChanged;
     private readonly TwitchSettings twitchDraft = new();
     private readonly KickSettings kickDraft = new();
     private readonly YouTubeSettings youTubeDraft = new();
+    private readonly HolodexSettings holodexDraft = new();
     private readonly HashSet<string> seededInputs = [];
     private readonly Dictionary<string, PathState> paths = new(StringComparer.Ordinal);
-    private readonly bool[] expanded = [true, false, false, false, false, false];
+    private readonly bool[] expanded = [true, false, false, false, false, false, false];
     private readonly StreamQualityPane streamQualities;
     private int scroll;
     private int maximumScroll;
     private string minimumViewersText;
+    private string holodexMaxUpcomingText;
     private string? savedTwitchAuthToken;
+    private string? savedHolodexApiKey;
     private bool validMinimumViewers = true;
     private string? revealTarget;
     private RectangleF? revealBounds;
@@ -67,18 +75,23 @@ internal sealed class SettingsPane
         ISettingsHandler handler,
         IUserDialogs dialogs,
         Action close,
-        Action? twitchAuthChanged = null)
+        Action? twitchAuthChanged = null,
+        Action? holodexSettingsChanged = null)
     {
         this.handler = handler;
         this.dialogs = dialogs;
         this.close = close;
         this.twitchAuthChanged = twitchAuthChanged;
+        this.holodexSettingsChanged = holodexSettingsChanged;
         streamQualities = new StreamQualityPane(handler.Settings);
         var current = handler.Settings;
         CopyPlatform(current.Twitch ?? new TwitchSettings(), twitchDraft);
         savedTwitchAuthToken = twitchDraft.AuthToken;
         CopyPlatform(current.Kick ?? new KickSettings(), kickDraft);
         CopyPlatform(current.YouTube ?? new YouTubeSettings(), youTubeDraft);
+        CopyPlatform(current.Holodex ?? new HolodexSettings(), holodexDraft);
+        savedHolodexApiKey = holodexDraft.ApiKey;
+        holodexMaxUpcomingText = holodexDraft.MaxUpcomingHours.ToString(CultureInfo.InvariantCulture);
         minimumViewersText = current.MinimumEventViewers.ToString(CultureInfo.InvariantCulture);
         ScrollBar = new VerticalScrollBar(SetScroll);
     }
@@ -109,6 +122,8 @@ internal sealed class SettingsPane
     {
         var current = handler.Settings;
         SyncTwitchAuth(ui, current.Twitch);
+        SyncHolodexApiKey(ui, current.Holodex);
+        if (RevealIfEdited(HolodexSectionIndex, "Holodex", holodexDraft, current.Holodex ?? new HolodexSettings())) return true;
         if (RevealIfEdited(TwitchSectionIndex, "Twitch", twitchDraft, current.Twitch ?? new TwitchSettings())) return true;
         if (RevealIfEdited(KickSectionIndex, "Kick", kickDraft, current.Kick ?? new KickSettings())) return true;
         return RevealIfEdited(YouTubeSectionIndex, "YouTube", youTubeDraft, current.YouTube ?? new YouTubeSettings());
@@ -153,6 +168,17 @@ internal sealed class SettingsPane
         y += SectionGap;
         var current = handler.Settings;
         SyncTwitchAuth(ui, current.Twitch);
+        SyncHolodexApiKey(ui, current.Holodex);
+        DrawPlatformSection(
+            ui,
+            body,
+            ref y,
+            index: HolodexSectionIndex,
+            name: "Holodex",
+            platform: holodexDraft,
+            saved: current.Holodex ?? new HolodexSettings()
+        );
+        y += SectionGap;
         DrawPlatformSection(
             ui,
             body,
@@ -511,6 +537,97 @@ internal sealed class SettingsPane
         DrawExpander(ui, body, ref y, index, name, edited);
         if (!expanded[index]) return;
 
+        if (platform is HolodexSettings holodex)
+        {
+            var holodexTop = y;
+            var holodexBody = BeginGroup(body, ref y);
+            DrawTextRow(ui, text: "Holodex API key (X-APIKEY)", holodexBody, ref y, spacing: LabelSpacing);
+            const string ApiKeyToolTip =
+                "Personal Holodex API key from https://holodex.net/login (Account Settings -> API Key).";
+
+            DrawInput(
+                ui,
+                holodexBody,
+                ref y,
+                HolodexApiKeyId,
+                name: "Holodex API key",
+                holodex.ApiKey,
+                "Paste API key from Holodex Account Settings...",
+                value => holodex.ApiKey = value,
+                spacing: GroupInputSpacing,
+                toolTip: ApiKeyToolTip
+            );
+            DrawCheck(
+                ui,
+                holodexBody,
+                ref y,
+                "holodex.englishnames",
+                "Prefer English VTuber names",
+                holodex.PreferEnglishNames,
+                value => holodex.PreferEnglishNames = value,
+                height: GroupCheckHeight,
+                toolTip: "Show English romanized channel names when available on Holodex."
+            );
+            DrawCheck(
+                ui,
+                holodexBody,
+                ref y,
+                "holodex.showorg",
+                "Show organization tag in Game column",
+                holodex.ShowOrgInCategory,
+                value => holodex.ShowOrgInCategory = value,
+                height: GroupCheckHeight,
+                toolTip: "Prefix stream topics with the VTuber's organization, e.g. [Holo] minecraft."
+            );
+            DrawCheck(
+                ui,
+                holodexBody,
+                ref y,
+                "holodex.upcoming",
+                "Show upcoming stream waiting rooms",
+                holodex.ShowUpcomingStreams,
+                value => holodex.ShowUpcomingStreams = value,
+                height: GroupCheckHeight,
+                toolTip: "Include scheduled upcoming streams in the stream list and Top Streams."
+            );
+            DrawTextRow(ui, text: "Max upcoming horizon (hours)", holodexBody, ref y, spacing: LabelSpacing);
+            DrawInput(
+                ui,
+                holodexBody,
+                ref y,
+                HolodexMaxUpcomingId,
+                name: "Max upcoming hours",
+                holodexMaxUpcomingText,
+                "48",
+                value =>
+                {
+                    if (value.Length > MaximumUpcomingHoursDigits || value.Any(ch => !char.IsAsciiDigit(ch)))
+                    {
+                        ui.SetValue(HolodexMaxUpcomingId, holodexMaxUpcomingText);
+                        return;
+                    }
+
+                    holodexMaxUpcomingText = value;
+                    if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var hours) && hours > 0)
+                        holodex.MaxUpcomingHours = hours;
+                },
+                spacing: GroupInputSpacing,
+                toolTip: "Maximum hours ahead to show scheduled waiting rooms (default: 48)."
+            );
+            DrawCheck(
+                ui,
+                holodexBody,
+                ref y,
+                "holodex.openinholodex",
+                "Open browser/player URLs on holodex.net",
+                holodex.OpenInHolodex,
+                value => holodex.OpenInHolodex = value,
+                height: GroupCheckHeight,
+                toolTip: "When checked, stream/VOD links use https://holodex.net/watch/{id} instead of youtube.com."
+            );
+            EndGroup(ui, body, holodexTop, ref y);
+        }
+
         if (platform is TwitchSettings twitch)
         {
             var authTop = y;
@@ -599,6 +716,7 @@ internal sealed class SettingsPane
         void Save()
         {
             if (saved is TwitchSettings currentTwitch) SyncTwitchAuth(ui, currentTwitch);
+            if (saved is HolodexSettings currentHolodex) SyncHolodexApiKey(ui, currentHolodex);
             if (Matches(platform, saved)) return;
 
             paths.Clear();
@@ -609,10 +727,20 @@ internal sealed class SettingsPane
                 TwitchSettings => (ApiPlatformSettings)new TwitchSettings(),
                 KickSettings => new KickSettings(),
                 YouTubeSettings => new YouTubeSettings(),
+                HolodexSettings => new HolodexSettings(),
                 _ => throw new ArgumentOutOfRangeException(nameof(platform)),
             };
 
             CopyPlatform(platform, updated);
+            if (updated is HolodexSettings updatedHolodex && platform is HolodexSettings holodexPlatformDraft)
+            {
+                updatedHolodex.ApiKey = updatedHolodex.ApiKey?.Trim() ?? "";
+                holodexPlatformDraft.ApiKey = updatedHolodex.ApiKey;
+                ui.SetValue(HolodexApiKeyId, updatedHolodex.ApiKey);
+                holodexMaxUpcomingText = updatedHolodex.MaxUpcomingHours.ToString(CultureInfo.InvariantCulture);
+                ui.SetValue(HolodexMaxUpcomingId, holodexMaxUpcomingText);
+            }
+
             if (!handler.TrySavePlatformSettings(updated))
             {
                 _ = dialogs.ShowMessage("Unable to save settings", "Check that settings.json is writable and try again.");
@@ -624,12 +752,31 @@ internal sealed class SettingsPane
             {
                 twitchAuthChanged?.Invoke();
             }
+
+            if (updated is HolodexSettings savedHolodexUpdate && saved is HolodexSettings previousHolodexSettings &&
+                ((savedHolodexUpdate.ApiKey ?? "") != (previousHolodexSettings.ApiKey ?? "") ||
+                 savedHolodexUpdate.PreferEnglishNames != previousHolodexSettings.PreferEnglishNames ||
+                 savedHolodexUpdate.ShowUpcomingStreams != previousHolodexSettings.ShowUpcomingStreams ||
+                 savedHolodexUpdate.MaxUpcomingHours != previousHolodexSettings.MaxUpcomingHours ||
+                 savedHolodexUpdate.ShowOrgInCategory != previousHolodexSettings.ShowOrgInCategory ||
+                 savedHolodexUpdate.OpenInHolodex != previousHolodexSettings.OpenInHolodex))
+            {
+                savedHolodexApiKey = savedHolodexUpdate.ApiKey;
+                holodexSettingsChanged?.Invoke();
+            }
         }
 
         void Revert()
         {
             if (platform is TwitchSettings)
                 ui.SetValue(TwitchAuthTokenId, ((TwitchSettings)saved).AuthToken ?? "");
+
+            if (platform is HolodexSettings && saved is HolodexSettings savedHolodex)
+            {
+                ui.SetValue(HolodexApiKeyId, savedHolodex.ApiKey ?? "");
+                holodexMaxUpcomingText = savedHolodex.MaxUpcomingHours.ToString(CultureInfo.InvariantCulture);
+                ui.SetValue(HolodexMaxUpcomingId, holodexMaxUpcomingText);
+            }
 
             ResetCommand(streamId, saved.StreamCommand);
             ResetCommand(vodId, saved.VodCommand);
@@ -869,6 +1016,20 @@ internal sealed class SettingsPane
         savedTwitchAuthToken = authToken;
     }
 
+    private void SyncHolodexApiKey(SurfaceUi ui, HolodexSettings? saved)
+    {
+        var apiKey = saved?.ApiKey;
+        if (apiKey == savedHolodexApiKey) return;
+
+        if ((holodexDraft.ApiKey ?? "") == (savedHolodexApiKey ?? ""))
+        {
+            holodexDraft.ApiKey = apiKey ?? "";
+            if (seededInputs.Contains(HolodexApiKeyId)) ui.SetValue(HolodexApiKeyId, apiKey ?? "");
+        }
+
+        savedHolodexApiKey = apiKey;
+    }
+
     private void SavePreference(Action change)
     {
         change();
@@ -938,7 +1099,15 @@ internal sealed class SettingsPane
         MatchesCommand(first.ChatCommand, second.ChatCommand) &&
         (first is not TwitchSettings twitch ||
          second is TwitchSettings saved && (twitch.AuthToken ?? "") == (saved.AuthToken ?? "") &&
-         twitch.PassthroughClientId == saved.PassthroughClientId);
+         twitch.PassthroughClientId == saved.PassthroughClientId) &&
+        (first is not HolodexSettings holodex ||
+         second is HolodexSettings savedHolodex &&
+         (holodex.ApiKey ?? "") == (savedHolodex.ApiKey ?? "") &&
+         holodex.PreferEnglishNames == savedHolodex.PreferEnglishNames &&
+         holodex.ShowUpcomingStreams == savedHolodex.ShowUpcomingStreams &&
+         holodex.MaxUpcomingHours == savedHolodex.MaxUpcomingHours &&
+         holodex.ShowOrgInCategory == savedHolodex.ShowOrgInCategory &&
+         holodex.OpenInHolodex == savedHolodex.OpenInHolodex);
 
     private static bool MatchesCommand(ExecCommand first, ExecCommand? second) =>
         (first.FilePath ?? "") == (second?.FilePath ?? "") && (first.Args ?? "") == (second?.Args ?? "") &&
@@ -955,6 +1124,16 @@ internal sealed class SettingsPane
         {
             saved.AuthToken = twitch.AuthToken;
             saved.PassthroughClientId = twitch.PassthroughClientId;
+        }
+
+        if (source is HolodexSettings holodex && target is HolodexSettings savedHolodex)
+        {
+            savedHolodex.ApiKey = holodex.ApiKey ?? "";
+            savedHolodex.PreferEnglishNames = holodex.PreferEnglishNames;
+            savedHolodex.ShowUpcomingStreams = holodex.ShowUpcomingStreams;
+            savedHolodex.MaxUpcomingHours = holodex.MaxUpcomingHours;
+            savedHolodex.ShowOrgInCategory = holodex.ShowOrgInCategory;
+            savedHolodex.OpenInHolodex = holodex.OpenInHolodex;
         }
     }
 

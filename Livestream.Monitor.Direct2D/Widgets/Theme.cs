@@ -64,6 +64,7 @@ internal static class Theme
         MetroThemeAccentColour.Mauve => 0xFF76608A,
         MetroThemeAccentColour.Taupe => 0xFF87794E,
         MetroThemeAccentColour.Sienna => 0xFFA0522D,
+        MetroThemeAccentColour.Holodex => 0xFF2CB1FF,
         _ => 0xFF0078D7,
     };
 

@@ -9,7 +9,7 @@ namespace ExternalAPIs.GitHub
     {
         private const string BaseUrl = "https://api.github.com";
         private const string Repository = "Livestream.Monitor";
-        private const string Username = "laurencee";
+        private const string Username = "numberneuf";
         private const string ApiVersion = "2022-11-28";
 
         public Task<Release> GetLatestRelease(CancellationToken cancellationToken = default)

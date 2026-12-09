@@ -22,7 +22,7 @@ internal sealed class NativeStreamLauncher(
 
     public async Task OpenStream(LivestreamModel stream, bool chat)
     {
-        if (!chat && !stream.Live || chat && !stream.ApiClient.HasChatSupport) return;
+        if (!chat && !stream.CanOpenStream || chat && !stream.ApiClient.HasChatSupport) return;
 
         var url = chat ? await stream.GetChatUrl() : await stream.GetStreamUrl();
         var platform = settingsHandler.Settings.GetPlatformSettings(stream.ApiClient.ApiName);

@@ -167,6 +167,12 @@ namespace Livestream.Monitor.Core.Settings
             set => Set(ref field, value);
         } = new();
 
+        public HolodexSettings Holodex
+        {
+            get;
+            set => Set(ref field, value);
+        } = new();
+
         public void ToggleStreamMute(UniqueStreamKey key) => ToggleStreamPreference(ExcludeFromNotifying, key);
 
         public void ToggleCategoryChangeNotifications(UniqueStreamKey key) => ToggleStreamPreference(CategoryChangeNotifications, key);
@@ -227,6 +233,7 @@ namespace Livestream.Monitor.Core.Settings
                 TwitchApiClient.API_NAME => Twitch,
                 KickApiClient.API_NAME => Kick,
                 YoutubeApiClient.API_NAME => YouTube,
+                HolodexApiClient.API_NAME => Holodex,
                 _ => throw new ArgumentException($"Unknown API platform: {apiName}"),
             };
         }

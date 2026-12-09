@@ -154,7 +154,7 @@ internal sealed class MonitorWindowState
     public bool IsContentLoading { get; private set; } = true;
     internal bool FollowedRowsSettled => StreamsModel.CanRefreshLivestreams || StreamsModel.Livestreams.Count == 0;
     internal bool CanOpenContextMenu =>
-        Page == MonitorPage.Vods || !Busy || Page == MonitorPage.Followed && !IsContentLoading && SelectedStream is { Live: true };
+        Page == MonitorPage.Vods || !Busy || Page == MonitorPage.Followed && !IsContentLoading && SelectedStream is { CanOpenStream: true };
     public string Status { get; private set; } = "Initializing…";
     public bool IsVodChannelPrompt => Page == MonitorPage.Vods && Status == VodChannelPrompt;
     public LivestreamModel? SelectedStream =>
@@ -182,7 +182,7 @@ internal sealed class MonitorWindowState
 
     private bool MatchesNameAndOnlineFilters(LivestreamModel stream)
     {
-        if (OnlineOnly && !stream.Live) return false;
+        if (OnlineOnly && !stream.CanOpenStream) return false;
 
         return string.IsNullOrWhiteSpace(Filter) ||
                stream.DisplayName.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
@@ -191,7 +191,19 @@ internal sealed class MonitorWindowState
 
     public string GetDisplayedUptime(LivestreamModel stream)
     {
-        if (!stream.Live) return TimeSpan.Zero.ToTotalHoursText();
+        if (!stream.Live)
+        {
+            if (stream.IsUpcoming && stream.StartTime is { } scheduled && scheduled > DateTimeOffset.MinValue)
+            {
+                var remaining = scheduled - DateTimeOffset.Now;
+                if (remaining <= TimeSpan.Zero) return "Starting";
+                if (remaining.TotalHours >= 1) return $"in {(int)remaining.TotalHours}h {remaining.Minutes:00}m";
+                return $"in {Math.Max(1, (int)Math.Ceiling(remaining.TotalMinutes))}m";
+            }
+
+            return TimeSpan.Zero.ToTotalHoursText();
+        }
+
         if (displayedUptimes.TryGetValue(stream, out var uptime)) return uptime;
 
         uptime = stream.Uptime.ToTotalHoursText();
@@ -370,8 +382,8 @@ internal sealed class MonitorWindowState
             nameof(LivestreamModel.Description) => Order(s => s.Description),
             nameof(LivestreamModel.Uptime) => Order(s => s.Uptime),
             _ => descending
-                ? filtered.OrderByDescending(s => s.Live).ThenByDescending(s => s.Viewers)
-                : filtered.OrderBy(s => s.Live).ThenBy(s => s.Viewers),
+                ? filtered.OrderByDescending(s => s.Live).ThenByDescending(s => s.IsUpcoming).ThenByDescending(s => s.Viewers).ThenBy(s => s.StartTime ?? DateTimeOffset.MaxValue)
+                : filtered.OrderBy(s => s.Live).ThenBy(s => s.IsUpcoming).ThenBy(s => s.Viewers),
         };
 
         Rows.Clear();
@@ -393,13 +405,14 @@ internal sealed class MonitorWindowState
 
         ErrorDialog DescribeError(Exception exception)
         {
-            const string Tip =
-                "Tip: Make sure you have selected the right platform\nTip: Enter a channel name or ID, not a URL.";
+            var tip = api.ApiName == HolodexApiClient.API_NAME
+                ? "Tip: Enter a VTuber name, YouTube @handle, UC channel ID, or Holodex/YouTube channel URL.\nTip: Ensure your Holodex API key is configured in Settings -> Holodex."
+                : "Tip: Make sure you have selected the right platform\nTip: Enter a channel name or ID, not a URL.";
 
             var notFound = exception.InnerException is HttpRequestWithStatusException { StatusCode: HttpStatusCode.NotFound };
             var message = notFound
-                ? $"No channel found named '{channel}' for platform {PlatformNames.GetDisplayName(api.ApiName)}{Environment.NewLine}{Environment.NewLine}{Tip}"
-                : $"{exception.ExtractErrorMessage()}{Environment.NewLine}{Tip}";
+                ? $"No channel found named '{channel}' for platform {PlatformNames.GetDisplayName(api.ApiName)}{Environment.NewLine}{Environment.NewLine}{tip}"
+                : $"{exception.ExtractErrorMessage()}{Environment.NewLine}{tip}";
 
             return new ErrorDialog("Error adding stream", message);
         }

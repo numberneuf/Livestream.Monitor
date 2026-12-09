@@ -12,7 +12,12 @@ public static class JsonDefaults
     private static JsonSerializerOptions CreateResponseOptions()
     {
         var options = CreateOptions(indented: false);
-        options.TypeInfoResolver = JsonTypeInfoResolver.Combine(HelixJson.Default, KickJson.Default, YouTubeJson.Default, GitHubJson.Default);
+        options.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+            HelixJson.Default,
+            KickJson.Default,
+            YouTubeJson.Default,
+            HolodexJson.Default,
+            GitHubJson.Default);
         options.MakeReadOnly();
         return options;
     }

@@ -182,6 +182,7 @@ namespace Livestream.Monitor.Model
                     // merge new entries with existing set
                     popularStreams.UnionWith(
                         potentialStreams.Where(x =>
+                            x.Live &&
                             x.Viewers >= settingsHandler.Settings.MinimumEventViewers &&
                             !WasNotified(x.UniqueStreamKey) &&
                             !settingsHandler.Settings.ExcludeFromNotifying.Contains(x.UniqueStreamKey)

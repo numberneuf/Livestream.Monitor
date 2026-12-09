@@ -751,7 +751,7 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
             if (selected && listFocused) rowStates |= AutomationStates.Focused;
             var viewers = stream.Viewers.ToString(CultureInfo.CurrentCulture);
             var uptime = state.GetDisplayedUptime(stream);
-            var liveState = stream.Live ? "Live" : "Offline";
+            var liveState = stream.Live ? "Live" : stream.IsUpcoming ? "Upcoming" : "Offline";
             var viewerCount = viewers + " viewers";
             var status = ItemStatus(liveState, stream.Description, stream.Game, viewerCount, uptime);
             var item = new AutomationItem(Position: i + 1, Count: state.Rows.Count, Status: status, Act: ItemAction(MonitorPage.Followed, stream));
@@ -765,8 +765,17 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
             else if (selected) Ui.Fill(bounds, highlighted ? palette.Selection : palette.Tile);
 
             var color = hovered ? Theme.ContrastingText(palette.RowHover) : highlighted ? palette.SelectionText : palette.Text;
-            var liveImage = images.GetEmbedded(stream.Live ? EmbeddedImages.Live : EmbeddedImages.Offline);
-            Ui.Image(liveImage, new RectangleF(x: liveLeft, y: y + 5, width: LiveImageSize, height: LiveImageSize));
+            var statusIconBounds = new RectangleF(x: liveLeft, y: y + 5, width: LiveImageSize, height: LiveImageSize);
+            if (stream.IsUpcoming && !stream.Live)
+            {
+                const uint UpcomingBadgeColor = 0xFF2CB1FF;
+                Ui.Fill(RectangleF.Inflate(statusIconBounds, -2, -2), UpcomingBadgeColor, radius: 5.5f);
+            }
+            else
+            {
+                var liveImage = images.GetEmbedded(stream.Live ? EmbeddedImages.Live : EmbeddedImages.Offline);
+                Ui.Image(liveImage, statusIconBounds);
+            }
             Cell(column: 1, stream.DisplayName);
             Cell(column: 2, stream.Description ?? "");
             Cell(column: 3, stream.Game ?? "");
@@ -975,7 +984,9 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
                 var gameBounds = descriptionBounds with { Y = descriptionBounds.Y + LineHeight };
                 Ui.Text(stream.Game ?? "", gameBounds, color);
                 Ui.ToolTip(id: $"tile.{i}.game", gameBounds, stream.Game);
-                var viewers = "Viewers: " + stream.Viewers.ToString(CultureInfo.CurrentCulture);
+                var viewers = stream.IsUpcoming && !stream.Live
+                    ? "Upcoming · " + state.GetDisplayedUptime(stream)
+                    : "Viewers: " + stream.Viewers.ToString(CultureInfo.CurrentCulture);
                 var viewersBounds = gameBounds with { Y = gameBounds.Y + LineHeight * 2 };
                 Ui.Text(viewers, viewersBounds, color);
 
@@ -1056,7 +1067,10 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
     private static string TopStreamStatus(LivestreamModel stream)
     {
         var language = string.IsNullOrEmpty(stream.BroadcasterLanguage) ? null : "Broadcast language: " + stream.BroadcasterLanguage;
-        return ItemStatus(stream.Description, stream.Game, stream.Viewers.ToString(CultureInfo.CurrentCulture) + " viewers", language);
+        var viewers = stream.IsUpcoming
+            ? "Upcoming waiting room"
+            : stream.Viewers.ToString(CultureInfo.CurrentCulture) + " viewers";
+        return ItemStatus(stream.Description, stream.Game, viewers, language);
     }
 
     private static string VodStatus(VodDetails vod)
@@ -1200,7 +1214,8 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
             handler: state.SettingsHandler,
             dialogs: dialogs,
             close: CloseSettings,
-            twitchAuthChanged: () => _ = ApplyTwitchSettings()
+            twitchAuthChanged: () => _ = ApplyTwitchSettings(),
+            holodexSettingsChanged: () => _ = ApplyHolodexSettings()
         );
 
         settingsSlide.SetOpen(true, PanelSlide.NowMilliseconds);
@@ -1284,6 +1299,20 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
         catch (Exception exception)
         {
             await dialogs.ShowMessage("Unable to apply Twitch settings", exception.ExtractErrorMessage());
+        }
+    }
+
+    private async Task ApplyHolodexSettings()
+    {
+        try
+        {
+            await state.ApiClientFactory.Get<HolodexApiClient>().Initialize();
+            if (!state.Busy && state.StreamsModel.CanRefreshLivestreams)
+                await state.Refresh();
+        }
+        catch (Exception exception)
+        {
+            await dialogs.ShowMessage("Unable to apply Holodex settings", exception.ExtractErrorMessage());
         }
     }
 
@@ -2300,7 +2329,7 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
 
             items =
             [
-                (new SurfaceUi.MenuChoice("Open Stream", Enabled: stream.Live), ContextCommand.Open),
+                (new SurfaceUi.MenuChoice(stream.IsUpcoming && !stream.Live ? "Open Waiting Room" : "Open Stream", Enabled: stream.CanOpenStream), ContextCommand.Open),
                 (new SurfaceUi.MenuChoice("Remove from list", Enabled: editable), ContextCommand.Remove),
                 (new SurfaceUi.MenuChoice("Copy Stream URL"), ContextCommand.CopyUrl),
                 (new SurfaceUi.MenuChoice("Open in Browser"), ContextCommand.OpenInBrowser),
@@ -2318,7 +2347,7 @@ internal sealed partial class MonitorWindow : CanvasWindow, INotificationHandler
             items =
             [
                 (new SurfaceUi.MenuChoice("Copy Stream URL"), ContextCommand.CopyUrl),
-                (new SurfaceUi.MenuChoice("Open Stream"), ContextCommand.Open),
+                (new SurfaceUi.MenuChoice(stream.IsUpcoming && !stream.Live ? "Open Waiting Room" : "Open Stream", Enabled: stream.CanOpenStream), ContextCommand.Open),
                 (new SurfaceUi.MenuChoice("Open Stream in Browser"), ContextCommand.OpenInBrowser),
                 (new SurfaceUi.MenuChoice("Open Chat", Enabled: stream.ApiClient.HasChatSupport), ContextCommand.OpenChat),
                 (openVods, ContextCommand.OpenVods),

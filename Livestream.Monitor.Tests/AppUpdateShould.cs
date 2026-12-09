@@ -38,7 +38,7 @@ public sealed class AppUpdateShould : IDisposable
     [InlineData(null, "")]
     public void ShowTheInstalledReleaseHeadline(string name, string expected)
     {
-        const string ReleasePage = "https://github.com/laurencee/Livestream.Monitor/releases/tag/2.17.1";
+        const string ReleasePage = "https://github.com/numberneuf/Livestream.Monitor/releases/tag/2.17.1";
         var notice = ReleaseNotice.ForVersion(new Version(2, 17, 1, 0), name, ReleasePage);
         Assert.Equal("2.17.1", notice.VersionText);
         Assert.Equal(expected, notice.Title);
@@ -47,8 +47,8 @@ public sealed class AppUpdateShould : IDisposable
 
     [Theory]
     [InlineData(null)]
-    [InlineData("https://github.com/laurencee/Livestream.Monitor/releases/tag/2.17.2")]
-    [InlineData("https://example.org/laurencee/Livestream.Monitor/releases/tag/2.17.1")]
+    [InlineData("https://github.com/numberneuf/Livestream.Monitor/releases/tag/2.17.2")]
+    [InlineData("https://example.org/numberneuf/Livestream.Monitor/releases/tag/2.17.1")]
     public void OmitTheNotesActionWithoutTheInstalledReleasePage(string url)
     {
         var installed = new Version(major: 2, minor: 17, build: 1, revision: 0);

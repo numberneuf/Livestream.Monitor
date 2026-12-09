@@ -24,6 +24,7 @@ namespace Livestream.Monitor.Core.UI
         Steel,
         Mauve,
         Taupe,
-        Sienna
+        Sienna,
+        Holodex
     }
 }

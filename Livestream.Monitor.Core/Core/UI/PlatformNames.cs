@@ -9,6 +9,7 @@ internal static class PlatformNames
         TwitchApiClient.API_NAME => "Twitch",
         KickApiClient.API_NAME => "Kick",
         YoutubeApiClient.API_NAME => "YouTube",
+        HolodexApiClient.API_NAME => "Holodex",
         _ => apiName,
     };
 }

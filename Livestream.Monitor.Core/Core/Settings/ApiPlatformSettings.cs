@@ -118,3 +118,32 @@ public class YouTubeSettings : ApiPlatformSettings
         ChatCommand = CreateChatCommand();
     }
 }
+
+public class HolodexSettings : ApiPlatformSettings
+{
+    public const int DefaultMaxUpcomingHours = 48;
+
+    public string ApiKey { get; set; } = "";
+
+    public bool PreferEnglishNames { get; set; } = true;
+
+    public bool ShowUpcomingStreams { get; set; } = true;
+
+    public int MaxUpcomingHours { get; set; } = DefaultMaxUpcomingHours;
+
+    public bool ShowOrgInCategory { get; set; } = true;
+
+    public bool OpenInHolodex { get; set; }
+
+    [JsonIgnore]
+    public bool IsApiKeySet => !string.IsNullOrWhiteSpace(ApiKey);
+
+    public HolodexSettings()
+    {
+        var args = $"{UrlReplacementToken} best";
+
+        StreamCommand = CreatePlayerCommand("streamlink", args);
+        VodCommand = CreatePlayerCommand("mpc-hc64", UrlReplacementToken);
+        ChatCommand = CreateChatCommand();
+    }
+}

@@ -681,6 +681,69 @@ public class MonitorWindowStateShould
         Assert.Equal(["Spanish", "English", "Norwegian", "Chinese (Hong Kong)"], preferred);
     }
 
+    [Fact]
+    public void OrderUpcomingWaitingRoomsBetweenLiveAndOfflineStreamsAndFormatCountdown()
+    {
+        var model = Create();
+        var live = Stream("live1", "Pekora", HolodexApiClient.API_NAME, online: true, viewers: 15000);
+        var upcoming = Stream("upcoming1", "Suisei", HolodexApiClient.API_NAME, online: false, viewers: 0);
+        upcoming.IsUpcoming = true;
+        upcoming.StartTime = DateTimeOffset.Now.AddMinutes(95);
+        var offline = Stream("offline1", "Miko", HolodexApiClient.API_NAME, online: false, viewers: 0);
+
+        model.StreamsModel.Livestreams.Add(offline);
+        model.StreamsModel.Livestreams.Add(upcoming);
+        model.StreamsModel.Livestreams.Add(live);
+        model.RebuildRows();
+
+        Assert.Equal([live, upcoming, offline], model.Rows);
+        Assert.StartsWith("in 1h ", model.GetDisplayedUptime(upcoming));
+
+        // OnlineOnly filter retains both live broadcasts and upcoming waiting rooms.
+        model.OnlineOnly = true;
+        model.RebuildRows();
+        Assert.Equal([live, upcoming], model.Rows);
+    }
+
+    [Fact]
+    public void DoNotNotifyWhenWaitingRoomAppearsUntilBroadcastActuallyGoesLive()
+    {
+        var model = Create();
+        model.StreamsModel.Initialised.Returns(true);
+        var provider = Substitute.For<IApiClient>();
+        provider.ApiName.Returns(HolodexApiClient.API_NAME);
+        var channel = new ChannelIdentifier(provider, "UCsuisei");
+        var offline = new LivestreamModel("UCsuisei", channel) { DisplayName = "Hoshimachi Suisei" };
+        model.StreamsModel.Livestreams.Add(offline);
+
+        var notified = new List<LivestreamModel>();
+        model.StreamOnline += notified.Add;
+        model.StreamsModel.LivestreamsRefreshComplete += Raise.Event<EventHandler>();
+
+        // Adding an upcoming waiting room does not fire StreamOnline.
+        var waitingRoom = new LivestreamModel("waitRoom123", channel)
+        {
+            DisplayName = "Hoshimachi Suisei",
+            IsUpcoming = true,
+            Live = false,
+            StartTime = DateTimeOffset.UtcNow.AddMinutes(30),
+        };
+        model.StreamsModel.Livestreams.Add(waitingRoom);
+        model.StreamsModel.Livestreams.Remove(offline);
+        Assert.Empty(notified);
+
+        // Transitioning that waiting room to Live fires StreamOnline once.
+        var liveUpdate = new LivestreamModel("waitRoom123", channel)
+        {
+            DisplayName = "Hoshimachi Suisei",
+            IsUpcoming = false,
+            Live = true,
+            StartTime = DateTimeOffset.UtcNow,
+        };
+        waitingRoom.ApplyUpdate(liveUpdate);
+        Assert.Equal([waitingRoom], notified);
+    }
+
     private static MonitorWindowState Create(
         IUserDialogs dialogs = null,
         Func<string, string, IDisposable> showProgress = null,

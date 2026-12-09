@@ -33,7 +33,7 @@ public class Direct2DSettingsShould
         var settings = JsonNode.Parse(File.ReadAllText(profile.SettingsPath))?.AsObject()
                        ?? throw new InvalidDataException("Missing test settings.");
         settings["FavoriteApiQualities"] = new JsonObject { ["twitchtv"] = null };
-        foreach (var platform in new[] { "Twitch", "Kick", "YouTube" })
+        foreach (var platform in new[] { "Twitch", "Kick", "YouTube", "Holodex" })
         {
             var commands = new JsonObject();
             foreach (var command in new[] { "StreamCommand", "VodCommand", "ChatCommand" })
@@ -52,7 +52,7 @@ public class Direct2DSettingsShould
         const string PlatformId = "provider";
         var platformChoices = window.OpenItems(PlatformId, PlatformId, "Friendly platform names");
         var displayedNames = platformChoices.Select(window.DisplayedText).Order().ToArray();
-        Assert.Equal(new[] { "Kick", "Twitch", "YouTube" }, displayedNames);
+        Assert.Equal(new[] { "Holodex", "Kick", "Twitch", "YouTube" }, displayedNames);
         var twitchChoice = platformChoices.Single(choice => window.DisplayedText(choice) == "Twitch");
         FrontendWindow.Choose(twitchChoice, window.Element(PlatformId));
         Assert.Null(window.Find("qualities"));
@@ -207,7 +207,7 @@ public class Direct2DSettingsShould
 
         using var profile = UiTestProfile.CreateWithoutToken();
         var settings = JsonNode.Parse(File.ReadAllText(profile.SettingsPath))!.AsObject();
-        foreach (var platform in new[] { "Twitch", "Kick", "YouTube" })
+        foreach (var platform in new[] { "Twitch", "Kick", "YouTube", "Holodex" })
         {
             var commands = new JsonObject();
             foreach (var command in new[] { "StreamCommand", "VodCommand", "ChatCommand" })

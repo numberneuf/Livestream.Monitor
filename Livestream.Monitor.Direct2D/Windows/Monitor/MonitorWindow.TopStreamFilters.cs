@@ -34,16 +34,20 @@ internal sealed partial class MonitorWindow
 
     private void DrawTopStreamFilters()
     {
+        var isHolodex = SelectedProvider.ApiName == Model.ApiClients.HolodexApiClient.API_NAME;
+        var categoryLabel = isHolodex ? "Org/Topic" : "Categories";
+        var categoryPlaceholder = isHolodex ? "All orgs & topics" : "All categories";
+
         if (ShowFilterLabels)
         {
-            Ui.Text("Categories", CategoryBounds with { X = FiltersLeft, Width = FilterLabelWidth });
+            Ui.Text(categoryLabel, CategoryBounds with { X = FiltersLeft, Width = FilterLabelWidth });
             Ui.Text("Languages", LanguageBounds with { X = CategoryBounds.Right + ControlPadding, Width = FilterLabelWidth });
         }
 
         DrawFilter(
             id: "game",
-            name: "Categories",
-            placeholder: "All categories",
+            name: categoryLabel,
+            placeholder: categoryPlaceholder,
             bounds: CategoryBounds,
             menuId: GameSuggestionsMenuId,
             open: () => _ = FindGames(),

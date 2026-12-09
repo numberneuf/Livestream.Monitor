@@ -64,7 +64,7 @@ public class Direct2DFrontendShould
         var choices = window.OpenItems("provider", "provider", "Providers with text in the drop-down");
         var selection = FrontendWindow.Selection(providers);
         var shown = choices.Select(window.DisplayedText).ToArray();
-        Assert.Equal(["Kick", "Twitch"], shown.Order());
+        Assert.Equal(["Holodex", "Kick", "Twitch"], shown.Order());
         var seen = "";
         var oneSelected = "One of the shown providers selected";
         window.WaitFor(ShownSelection, FrontendWindow.StepTimeout, oneSelected, Seen);
@@ -81,7 +81,7 @@ public class Direct2DFrontendShould
 
         window.Element("vod.type");
         var vodProviders = window.OpenItems("provider", "provider", "VOD providers");
-        Assert.Equal(["Twitch", "YouTube"], vodProviders.Select(window.DisplayedText).Order());
+        Assert.Equal(["Holodex", "Twitch", "YouTube"], vodProviders.Select(window.DisplayedText).Order());
         var youtube = Assert.Single(vodProviders, item => window.DisplayedText(item) == "YouTube");
         FrontendWindow.Choose(youtube, window.Element("provider"));
         window.WaitUntilDisabled("vod.type");
@@ -202,7 +202,7 @@ public class Direct2DFrontendShould
     {
         window.InvokeUntil("back", () => window.Find("channel") != null, "The followed channels page");
         var providers = window.OpenItems("provider", "provider", "Followed channel providers");
-        Assert.Equal(["Kick", "Twitch", "YouTube"], providers.Select(window.DisplayedText).Order());
+        Assert.Equal(["Holodex", "Kick", "Twitch", "YouTube"], providers.Select(window.DisplayedText).Order());
         ChooseProvider(providers, "Kick");
 
         window.InvokeUntil("vod", () => window.Find("vod.channels") != null, "The VOD viewer");

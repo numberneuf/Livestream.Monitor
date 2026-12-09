@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
@@ -50,6 +50,7 @@ namespace Livestream.Monitor.Core.Settings
                 TwitchSettings => nameof(Settings.Twitch),
                 KickSettings => nameof(Settings.Kick),
                 YouTubeSettings => nameof(Settings.YouTube),
+                HolodexSettings => nameof(Settings.Holodex),
                 _ => throw new ArgumentOutOfRangeException(nameof(platform)),
             };
 
@@ -74,6 +75,7 @@ namespace Livestream.Monitor.Core.Settings
                 if (platform is TwitchSettings twitch) current.Twitch = twitch;
                 if (platform is KickSettings kick) current.Kick = kick;
                 if (platform is YouTubeSettings youTube) current.YouTube = youTube;
+                if (platform is HolodexSettings holodex) current.Holodex = holodex;
 
                 return true;
             }
@@ -147,6 +149,7 @@ namespace Livestream.Monitor.Core.Settings
                 SettingsVersion = Settings.CurrentSettingsVersion,
                 CheckForNewVersions = true,
                 MinimumEventViewers = Settings.DefaultMinimumPopularEventViewers,
+                MetroThemeAccentColour = UI.MetroThemeAccentColour.Holodex,
             };
 
             string chatCommandFilePath;
@@ -168,6 +171,8 @@ namespace Livestream.Monitor.Core.Settings
             defaults.Kick.ChatCommand.Args = chatCommandFileArgs;
             defaults.YouTube.ChatCommand.FilePath = chatCommandFilePath;
             defaults.YouTube.ChatCommand.Args = chatCommandFileArgs;
+            defaults.Holodex.ChatCommand.FilePath = chatCommandFilePath;
+            defaults.Holodex.ChatCommand.Args = chatCommandFileArgs;
 
             return defaults;
         }

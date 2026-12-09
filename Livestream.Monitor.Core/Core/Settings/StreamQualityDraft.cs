@@ -12,6 +12,7 @@ internal sealed class StreamQualityDraft
         (TwitchApiClient.API_NAME, "Twitch"),
         (KickApiClient.API_NAME, "Kick"),
         (YoutubeApiClient.API_NAME, "YouTube"),
+        (HolodexApiClient.API_NAME, "Holodex"),
     ];
 
     private readonly Settings settings;

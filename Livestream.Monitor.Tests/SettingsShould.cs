@@ -20,7 +20,7 @@ public class SettingsShould
     public void PreservePlatformDefaultsWhenCommandsArePartial()
     {
         const string Commands = """{"StreamCommand":{"Args":"custom"},"VodCommand":{"Args":"custom"},"ChatCommand":{"Args":"custom"}}""";
-        var json = $$"""{"Twitch":{{Commands}},"Kick":{{Commands}},"YouTube":{{Commands}}}""";
+        var json = $$"""{"Twitch":{{Commands}},"Kick":{{Commands}},"YouTube":{{Commands}},"Holodex":{{Commands}}}""";
         var settings = SettingsJson.Read(json);
         var defaults = new Settings();
         var platforms = new (ApiPlatformSettings Actual, ApiPlatformSettings Expected)[]
@@ -28,6 +28,7 @@ public class SettingsShould
             (settings.Twitch, defaults.Twitch),
             (settings.Kick, defaults.Kick),
             (settings.YouTube, defaults.YouTube),
+            (settings.Holodex, defaults.Holodex),
         };
 
         foreach (var (actual, expected) in platforms)
@@ -118,6 +119,7 @@ public class SettingsShould
             var settings = new SettingsHandler().Settings;
 
             Assert.Equal(Settings.CurrentSettingsVersion, ReadSavedSettings().SettingsVersion);
+            Assert.Equal(MetroThemeAccentColour.Holodex, settings.MetroThemeAccentColour);
 
             settings.ExcludeFromNotifying.Add(new UniqueStreamKey("twitchtv", "42"));
 
@@ -254,6 +256,7 @@ public class SettingsShould
               "UseLongStreamNotificationBanners":true,
               "Twitch":{"AuthToken":"retained-token","PassthroughClientId":true,
                 "StreamCommand":{"FilePath":"player","Args":{{{argsJson}}},"CaptureStandardOutput":true}},
+              "Holodex":{"ApiKey":"holodex-key","PreferEnglishNames":false,"ShowUpcomingStreams":true,"MaxUpcomingHours":24,"ShowOrgInCategory":true,"OpenInHolodex":true},
               "FavoriteApiQualities":{"twitchtv":{"Qualities":["1080p60","720p"],"FallbackQuality":"Worst"}},
               "ExcludeFromNotifying":[{"ApiClientName":"twitchtv","StreamId":"42"}]
             }
@@ -286,6 +289,10 @@ public class SettingsShould
             Assert.Equal("player", roundTrip.Twitch.StreamCommand.FilePath);
             Assert.Equal(Args, roundTrip.Twitch.StreamCommand.Args);
             Assert.True(roundTrip.Twitch.StreamCommand.CaptureStandardOutput);
+            Assert.Equal("holodex-key", roundTrip.Holodex.ApiKey);
+            Assert.False(roundTrip.Holodex.PreferEnglishNames);
+            Assert.Equal(24, roundTrip.Holodex.MaxUpcomingHours);
+            Assert.True(roundTrip.Holodex.OpenInHolodex);
             Assert.Equal(new[] { "1080p60", "720p" }, roundTrip.FavoriteApiQualities["twitchtv"].Qualities);
             Assert.Equal("Worst", roundTrip.FavoriteApiQualities["twitchtv"].FallbackQuality);
             Assert.Equal(new UniqueStreamKey("twitchtv", "42"), Assert.Single(roundTrip.ExcludeFromNotifying));

@@ -5,6 +5,8 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using ExternalAPIs.GitHub;
+using ExternalAPIs.Holodex.Dto;
+using ExternalAPIs.Holodex.Query;
 using ExternalAPIs.Kick.Dto;
 using ExternalAPIs.TwitchTv.Helix.Dto;
 using Xunit;
@@ -60,6 +62,48 @@ public class JsonResponsesShould
         var category = Assert.Single(categories.Data);
         Assert.Equal(42, category.Id);
         Assert.Equal("Games", category.Name);
+    }
+
+    [Fact]
+    public async Task PreserveHolodexWireNamesAndQueryParameters()
+    {
+        const string VideosJson = """
+            [{"id":"dQw4w9WgXcQ","title":"【Minecraft】Building!","type":"stream","topic_id":"minecraft",
+              "available_at":"2026-12-09T10:00:00Z","duration":3600,"status":"live",
+              "start_scheduled":"2026-12-09T10:00:00Z","start_actual":"2026-12-09T10:01:00Z","live_viewers":15432,
+              "channel":{"id":"UC1DCedRgGHBdm81E1llLhOQ","name":"Pekora Ch. 兎田ぺこら","english_name":"Usada Pekora",
+                "type":"vtuber","org":"Hololive","lang":"ja","photo":"https://yt3.ggpht.com/photo.jpg","inactive":false}}]
+            """;
+
+        var videos = await Read<List<HolodexVideo>>(VideosJson);
+        var video = Assert.Single(videos);
+        Assert.Equal("dQw4w9WgXcQ", video.Id);
+        Assert.Equal("minecraft", video.TopicId);
+        Assert.Equal("live", video.Status);
+        Assert.Equal(15432, video.LiveViewers);
+        Assert.Equal("UC1DCedRgGHBdm81E1llLhOQ", video.EffectiveChannelId);
+        Assert.Equal("Usada Pekora", video.Channel.EnglishName);
+        Assert.Equal("Hololive", video.Channel.Org);
+
+        var autocomplete = await Read<List<HolodexAutocompleteItem>>(
+            """[{"type":"channel","value":"UC1DCedRgGHBdm81E1llLhOQ","text":"Usada Pekora"}]""");
+        var item = Assert.Single(autocomplete);
+        Assert.Equal("channel", item.Type);
+        Assert.Equal("UC1DCedRgGHBdm81E1llLhOQ", item.Value);
+
+        var orgs = await Read<List<HolodexOrg>>("""[{"name":"Hololive","short":"Holo","name_jp":null}]""");
+        Assert.Equal("Holo", Assert.Single(orgs).Short);
+
+        var liveQuery = new HolodexLiveQuery
+        {
+            Org = "Hololive",
+            Topic = "minecraft",
+            Languages = ["ja", "en"],
+            Limit = 16,
+            Offset = 15,
+            MaxUpcomingHours = 48,
+        };
+        Assert.Equal("?topic=minecraft&org=Hololive&lang=ja,en&limit=16&offset=15&max_upcoming_hours=48", liveQuery.ToQueryString());
     }
 
     [Fact]

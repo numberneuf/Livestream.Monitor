@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using ExternalAPIs;
+using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
@@ -10,6 +11,10 @@ namespace Livestream.Monitor.Core;
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(Settings.Settings))]
+[JsonSerializable(typeof(TwitchSettings))]
+[JsonSerializable(typeof(KickSettings))]
+[JsonSerializable(typeof(YouTubeSettings))]
+[JsonSerializable(typeof(HolodexSettings))]
 [JsonSerializable(typeof(AuthResponse))]
 [JsonSerializable(typeof(LivestreamFileData))]
 [JsonSerializable(typeof(List<LivestreamFileEntry>))]

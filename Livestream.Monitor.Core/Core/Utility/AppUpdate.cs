@@ -575,7 +575,7 @@ internal sealed record ReleaseNotice(string VersionText, string Title, Uri Url)
         if (title.Equals(prefix, StringComparison.OrdinalIgnoreCase)) title = "";
         else if (title.StartsWith(prefix + " ", StringComparison.OrdinalIgnoreCase)) title = title[prefix.Length..].TrimStart(' ', '-', '–', '—', '·', ':');
 
-        const string ReleasePath = "/laurencee/Livestream.Monitor/releases/tag/";
+        const string ReleasePath = "/numberneuf/Livestream.Monitor/releases/tag/";
         var valid = Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
             uri.IsDefaultPort && uri.UserInfo.Length == 0 && uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
             uri.AbsolutePath.StartsWith(ReleasePath, StringComparison.OrdinalIgnoreCase) &&
